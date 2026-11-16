@@ -1,5 +1,7 @@
 """手动核对和修改总线舵机 ID。"""
 
+import argparse
+
 from gripper import GripperError, ServoBus, discover_servos
 
 
@@ -17,13 +19,13 @@ def choose(candidates):
         print("序号无效，请重新输入。")
 
 
-def main():
+def main(ports=None):
     print("舵机 ID 工具：请确认跳线在 B 位置。")
     print("修改 ID 时，同一串口只能连接目标舵机；同 ID 舵机会一起被修改。")
     while True:
         if input("按回车扫描；输入 q 退出：").strip().lower() == "q":
             return
-        candidates = discover_servos()
+        candidates = discover_servos(ports=ports)
         if not candidates:
             print("未找到舵机。请检查 USB、供电、跳线和舵机线。")
             continue
@@ -65,4 +67,11 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description="核对和修改总线舵机 ID。")
+    parser.add_argument(
+        "--port",
+        nargs="+",
+        metavar="PORT",
+        help="仅扫描指定串口（可指定多个）；省略时扫描所有串口。",
+    )
+    main(ports=parser.parse_args().port)

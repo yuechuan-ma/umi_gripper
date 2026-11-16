@@ -40,6 +40,18 @@ Linux 下串口通常需要当前用户拥有访问权限；如无法打开 `/de
 python gripper_cal.py
 ```
 
+不带 `--port` 时，程序会和原来一样依次扫描所有可用串口。已知串口时，可以只扫描指定串口以节省时间：
+
+```powershell
+python gripper_cal.py --port COM3
+```
+
+可一次指定多个串口，按参数中的顺序扫描；Linux 下将串口名替换为 `/dev/ttyACM0`、`/dev/ttyUSB0` 等：
+
+```powershell
+python gripper_cal.py --port COM3 COM4
+```
+
 程序会执行以下步骤：
 
 1. 扫描可用串口和舵机 ID；
@@ -52,6 +64,12 @@ python gripper_cal.py
 
 ```powershell
 python gripper_cal.py --log
+```
+
+也可以与指定串口一起使用：
+
+```powershell
+python gripper_cal.py --port COM3 --log
 ```
 
 ## 夹紧力度测试
@@ -77,6 +95,15 @@ python gripper_id.py
 ```
 
 该工具可扫描并显示舵机的串口、ID、通信速度和版本编号，也可修改 ID。
+
+已知串口时，可用 `--port` 只扫描指定串口；不提供时仍依次扫描所有可用串口。一次指定多个串口时，按参数中的顺序扫描，每次重新扫描也使用相同的串口范围：
+
+```powershell
+python gripper_id.py --port COM3
+python gripper_id.py --port COM3 COM4
+```
+
+Linux 下同样支持，例如 `python gripper_id.py --port /dev/ttyACM0`。指定串口无法打开或未找到舵机时，不会转而扫描其他未指定的串口。
 
 修改 ID 时，同一串口上只应连接待修改的那一个舵机。若两颗舵机原本 ID 相同，它们会同时响应修改命令，无法用软件将它们区分开。
 

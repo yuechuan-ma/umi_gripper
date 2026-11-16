@@ -123,11 +123,11 @@ def configure_position_mode(config):
             bus.close()
 
 
-def main(log=False):
+def main(log=False, ports=None):
     print("夹爪初始化：请确认跳线在 B 位置。")
     if input("按回车扫描串口和 ID；输入 q 退出：").strip().lower() == "q":
         return
-    candidates = discover_servos()
+    candidates = discover_servos(ports=ports)
     if not candidates:
         print("未找到舵机。请检查 USB、供电、跳线和舵机线。")
         return
@@ -191,4 +191,11 @@ def main(log=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="标定夹爪舵机。")
     parser.add_argument("--log", action="store_true", help="每 0.5 秒显示一次舵机状态。")
-    main(parser.parse_args().log)
+    parser.add_argument(
+        "--port",
+        nargs="+",
+        metavar="PORT",
+        help="仅扫描指定串口（可指定多个）；省略时扫描所有串口。",
+    )
+    args = parser.parse_args()
+    main(log=args.log, ports=args.port)

@@ -342,10 +342,13 @@ class ServoBus:
         }
 
 
-def _scan(baudrates: tuple[int, ...]) -> list[dict]:
+def _scan(baudrates: tuple[int, ...], ports: list[str] | None = None) -> list[dict]:
     found = []
-    for info in list_ports.comports():
-        handler, opened = PortHandler(info.device), False
+    port_names = (
+        ports if ports is not None else [info.device for info in list_ports.comports()]
+    )
+    for port in port_names:
+        handler, opened = PortHandler(port), False
         try:
             try:
                 opened = handler.openPort()
@@ -362,7 +365,7 @@ def _scan(baudrates: tuple[int, ...]) -> list[dict]:
                     if result == COMM_SUCCESS and not error:
                         found.append(
                             {
-                                "port": info.device,
+                                "port": port,
                                 "servo_id": sid,
                                 "baudrate": baudrate,
                                 "model": model,
@@ -374,11 +377,15 @@ def _scan(baudrates: tuple[int, ...]) -> list[dict]:
     return found
 
 
-def discover_servos(baudrates: tuple[int, ...] = DEFAULT_BAUDRATES) -> list[dict]:
+def discover_servos(
+    baudrates: tuple[int, ...] = DEFAULT_BAUDRATES,
+    *,
+    ports: list[str] | None = None,
+) -> list[dict]:
     if not baudrates:
         return []
-    found = _scan((baudrates[0],))
-    return found if found else _scan(baudrates[1:])
+    found = _scan((baudrates[0],), ports)
+    return found if found else _scan(baudrates[1:], ports)
 
 
 class _KeyReader:
