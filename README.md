@@ -60,6 +60,8 @@ python gripper_cal.py --port COM3 COM4
 5. 选择是否进行夹紧力度测试；
 6. 自动把结果写入 `gripper_config.json`。
 
+标定初始化时会先关闭扭矩，再设置当前位置为中位（2048）。设置后最多等待 2 秒，连续三次确认读数在 2048 ± 4 以内才继续；短暂读取失败会在等待期间重试，不会重复发送置中指令。确认失败时会显示串口、舵机 ID 和最后位置或读取错误。确认成功后会更新保持位置，避免重新开启扭矩时追向旧目标。
+
 若希望在标定时每 0.5 秒显示位置、负载、电流和当前状态，请使用：
 
 ```powershell
@@ -239,3 +241,10 @@ with Gripper() as gripper:
 | [`quickstart.py`](quickstart.py) | 命令行交互示例。 |
 | [`gripper_config.json`](gripper_config.json) | 两个通道的连接信息和标定结果。 |
 | [`requirement.txt`](requirement.txt) | Python 依赖列表。 |
+
+
+## 自动检查
+
+安装依赖后执行以下命令，无需连接夹爪：
+
+    python -m unittest discover -s tests -v

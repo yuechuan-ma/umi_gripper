@@ -248,7 +248,7 @@ class ServoBus:
         return model
 
     def configure_position_mode(self, sid: int) -> None:
-        self._write1(sid, SMS_STS_TORQUE_ENABLE, 1, "开启扭矩")
+        self._write1(sid, SMS_STS_TORQUE_ENABLE, 0, "标定前关闭扭矩")
         self._write1(sid, 55, 0, "解锁舵机设置")
         self._write2(sid, 9, 0, "设置最小角度")
         self._write2(sid, 11, STEPS_PER_TURN - 1, "设置最大角度")
@@ -258,11 +258,31 @@ class ServoBus:
     def set_current_position_as_middle(self, sid: int) -> None:
         """使用舵机的置中指令，将当前安装角度设为 2048。"""
         self._write1(sid, SMS_STS_TORQUE_ENABLE, 128, "将当前位置设为中位")
-        time.sleep(0.05)
-        position, result, error = self.packet.ReadPos(sid)
-        self._check(result, error, "确认中位设置")
-        if not 2044 <= position <= 2052:
-            raise GripperError("舵机未能将当前位置设为中位，请检查舵机型号和通信。")
+        deadline = time.monotonic() + 2.0
+        confirmed = 0
+        position = None
+        last_error = None
+        while time.monotonic() < deadline:
+            time.sleep(0.05)
+            try:
+                value, result, error = self.packet.ReadPos(sid)
+                self._check(result, error, "确认中位设置")
+            except GripperError as exc:
+                last_error = exc
+                confirmed = 0
+                continue
+            position = value
+            last_error = None
+            confirmed = confirmed + 1 if 2044 <= position <= 2052 else 0
+            if confirmed >= 3:
+                # Replace the old target before Gripper.prepare enables torque.
+                self._write2(sid, 42, 2048, "更新置中后的保持位置")
+                return
+        detail = str(last_error) if last_error else f"最后位置 {position}"
+        raise GripperError(
+            f"{self.port_name} ID {sid} 置中未确认：{detail}，"
+            "应在 2048 附近。请保持夹爪静止并检查通信后重试。"
+        )
 
     def check_position_mode(self, sid: int) -> None:
         if self._read1(sid, 33, "读取舵机模式") != 0:
